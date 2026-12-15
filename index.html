@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pauly Jr. Pictures Call Sheet</title>
+  <meta name="description"
+    content="Film shoot call sheet app. Enter shoot details, scenes, and cast, and preview or share a clean call sheet in time order.">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="sheet.js"></script>
+  <script defer src="render.js"></script>
+  <script defer src="app.js"></script>
+</head>
+
+<body>
+  <header class="brand-topbar no-print">
+    <div class="brand-topbar-inner">
+      <div class="topbar-brand">
+        <img src="pauly-jr-logo.png" alt="Pauly Jr. Pictures" class="topbar-logo" width="108" height="106">
+      </div>
+
+      <p class="topbar-title">Pauly Jr. Pictures Call Sheet Creator</p>
+
+      <nav class="mode-tabs" aria-label="Page view">
+        <button type="button" id="mode-edit-btn" class="mode-tab" aria-pressed="true">Edit Details</button>
+        <button type="button" id="mode-preview-btn" class="mode-tab" aria-pressed="false">Preview Call Sheet</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app-shell" class="app-shell" data-mode="edit">
+    <!-- PAGE 1: EDIT DETAILS -->
+    <section id="edit-page" class="edit-page no-print" aria-label="Edit Details">
+      <form id="call-sheet-form" novalidate>
+        <section class="panel-card" aria-labelledby="shoot-details-heading">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <h2 id="shoot-details-heading">Shoot Details</h2>
+            </div>
+          </div>
+
+          <div class="shoot-grid">
+            <div class="field">
+              <label for="shoot-title">Shoot Day Title <span class="req" aria-hidden="true">*</span></label>
+              <input type="text" id="shoot-title" name="title" placeholder="Shoot Day 01" required>
+            </div>
+            <div class="field">
+              <label for="shoot-project">Project / Film <span class="req" aria-hidden="true">*</span></label>
+              <input type="text" id="shoot-project" name="project" placeholder="Feature Film" required>
+            </div>
+            <div class="field">
+              <label for="shoot-schedule">Schedule <span class="req" aria-hidden="true">*</span></label>
+              <input type="text" id="shoot-schedule" name="schedule" placeholder="Schedule A" required>
+            </div>
+
+            <div class="field">
+              <label for="shoot-date">Date <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-with-icon">
+                <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <input type="date" id="shoot-date" name="date" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="shoot-location">Location <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-with-icon">
+                <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <input type="text" id="shoot-location" name="location" placeholder="Kochi, Kerala" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="general-call">General Call Time <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-with-icon">
+                <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <polyline points="12 7 12 12 15.5 14"></polyline>
+                </svg>
+                <input type="time" id="general-call" name="generalCall" required>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="editor-two-col">
+          <!-- Scenes Card -->
+          <section class="panel-card" aria-labelledby="scenes-heading">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8H4Z"></path>
+                  <path d="m4 11 16-4.5-.9-3.1a2 2 0 0 0-2.5-1.3L4.4 5.7A2 2 0 0 0 3 8l1 3Z"></path>
+                  <path d="m8.5 4.5 2 4.3"></path>
+                  <path d="m14 2.9 2 4.3"></path>
+                </svg>
+                <h2 id="scenes-heading">Scenes</h2>
+              </div>
+              <button type="button" id="add-scene-btn" class="btn btn-outline-blue btn-sm">+ Add Scene</button>
+            </div>
+
+            <div class="inline-cols inline-cols-scenes" aria-hidden="true">
+              <span></span>
+              <span>Time <span class="req">*</span></span>
+              <span>Scene No. <span class="req">*</span></span>
+              <span>Description <span class="req">*</span></span>
+              <span></span>
+            </div>
+
+            <div id="scenes-rows" class="inline-rows" aria-label="Scenes list"></div>
+            <p id="scenes-empty-hint" class="inline-empty" hidden>No scenes yet. Click <strong>+ Add Scene</strong> to
+              add one.</p>
+          </section>
+
+          <!-- Cast Card -->
+          <section class="panel-card" aria-labelledby="cast-heading">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                <h2 id="cast-heading">Cast</h2>
+              </div>
+              <button type="button" id="add-cast-btn" class="btn btn-outline-blue btn-sm">+ Add Cast</button>
+            </div>
+
+            <div class="inline-cols inline-cols-cast" aria-hidden="true">
+              <span></span>
+              <span>Call Time <span class="req">*</span></span>
+              <span>Name <span class="req">*</span></span>
+              <span>Character <span class="req">*</span></span>
+              <span></span>
+            </div>
+
+            <div id="cast-rows" class="inline-rows" aria-label="Cast list"></div>
+            <p id="cast-empty-hint" class="inline-empty" hidden>No cast yet. Click <strong>+ Add Cast</strong> to add
+              one.</p>
+          </section>
+        </div>
+
+        <section class="panel-card" aria-labelledby="additional-edit-heading">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              <h2 id="additional-edit-heading">Additional Details <span class="heading-optional">(Optional)</span></h2>
+            </div>
+          </div>
+
+          <div class="additional-edit-grid">
+            <div class="field">
+              <label for="add-location-details">Location Details</label>
+              <textarea id="add-location-details" name="locationDetails" rows="2"
+                placeholder="Main House, Kochi"></textarea>
+            </div>
+            <div class="field">
+              <label for="add-parking">Parking</label>
+              <textarea id="add-parking" name="parking" rows="2" placeholder="On-site (Crew &amp; Cast)"></textarea>
+            </div>
+            <div class="field">
+              <label for="add-catering">Catering</label>
+              <textarea id="add-catering" name="catering" rows="2"
+                placeholder="Breakfast: 07:00 AM&#10;Lunch: 12:30 PM"></textarea>
+            </div>
+            <div class="field">
+              <label for="add-production-contact">Production Contact</label>
+              <textarea id="add-production-contact" name="productionContact" rows="2"
+                placeholder="Rohan Menon (Producer)&#10;+91 90000 00000"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <p id="edit-error" class="form-error" role="alert" hidden></p>
+
+        <div class="editor-footer">
+          <div class="editor-footer-left">
+            <button type="button" id="load-sample-btn" class="btn btn-brand-yellow btn-sm">Load Sample</button>
+            <span id="save-status" class="save-status save-status-saved" role="status" aria-live="polite">Saved!</span>
+          </div>
+          <div class="editor-footer-right">
+            <button type="button" id="clear-all-btn" class="btn btn-outline-blue btn-wide">Clear</button>
+            <button type="submit" id="save-btn" class="btn btn-primary-blue btn-wide">Save</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- PAGE 2: PREVIEW CALL SHEET -->
+    <section id="preview-page" class="preview-page" aria-label="Preview Call Sheet">
+      <div id="unsaved-banner" class="unsaved-banner no-print" hidden>
+        <p class="unsaved-banner-text">
+          You have unsaved changes in <strong>Edit Details</strong>. Click <strong>Save</strong> to update this preview
+          and share link.
+        </p>
+        <button type="button" id="unsaved-back-btn" class="btn btn-outline-blue btn-sm">Back to Edit</button>
+      </div>
+
+      <article class="sheet-doc" id="call-sheet-doc">
+        <header class="sheet-doc-top">
+          <div class="sheet-logo-col">
+            <img src="pauly-jr-logo.png" alt="Pauly Jr. Pictures" class="sheet-logo" width="124" height="122">
+          </div>
+
+          <div class="sheet-title-col">
+            <p class="sheet-kicker">OVERALL CALL SHEET</p>
+            <h1 class="sheet-main-title" id="preview-title">SHOOT DAY 01</h1>
+            <p class="sheet-subtitle" id="preview-subtitle">Feature Film | Schedule A</p>
+          </div>
+
+          <div class="sheet-top-actions no-print">
+            <button type="button" id="download-pdf-btn" class="btn btn-outline-blue btn-sm">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Download PDF
+            </button>
+            <div class="share-btn-wrap">
+              <button type="button" id="share-link-btn" class="btn btn-primary-blue btn-sm">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                Share
+              </button>
+              <span id="share-feedback" class="share-feedback" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </header>
+
+        <div class="summary-strip">
+          <div class="summary-cell">
+            <span class="yellow-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </span>
+            <span class="summary-value" id="preview-date">Date TBD</span>
+          </div>
+
+          <div class="summary-cell">
+            <span class="yellow-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+            </span>
+            <span class="summary-value" id="preview-location">Location TBD</span>
+          </div>
+
+          <div class="summary-cell">
+            <span class="yellow-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15.5 14"></polyline>
+              </svg>
+            </span>
+            <span class="summary-value">General Call: <strong id="preview-general-call">TBD</strong></span>
+          </div>
+        </div>
+
+        <div class="preview-tables-grid">
+          <section class="schedule-card" aria-labelledby="scene-schedule-heading">
+            <div class="schedule-card-head">
+              <svg class="schedule-head-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8H4Z"></path>
+                <path d="m4 11 16-4.5-.9-3.1a2 2 0 0 0-2.5-1.3L4.4 5.7A2 2 0 0 0 3 8l1 3Z"></path>
+                <path d="m8.5 4.5 2 4.3"></path>
+                <path d="m14 2.9 2 4.3"></path>
+              </svg>
+              <h2 id="scene-schedule-heading">SCENE SCHEDULE</h2>
+            </div>
+            <div class="table-wrap">
+              <table class="call-table">
+                <thead>
+                  <tr>
+                    <th scope="col">TIME</th>
+                    <th scope="col">SCENE</th>
+                    <th scope="col">DESCRIPTION</th>
+                  </tr>
+                </thead>
+                <tbody id="preview-scenes-body"></tbody>
+              </table>
+            </div>
+            <p id="preview-scenes-empty" class="table-empty" hidden>No scenes scheduled yet.</p>
+          </section>
+
+          <section class="schedule-card" aria-labelledby="cast-call-heading">
+            <div class="schedule-card-head">
+              <svg class="schedule-head-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+              <h2 id="cast-call-heading">CAST CALL TIMES</h2>
+            </div>
+            <div class="table-wrap">
+              <table class="call-table">
+                <thead>
+                  <tr>
+                    <th scope="col">CALL TIME</th>
+                    <th scope="col">NAME</th>
+                    <th scope="col">CHARACTER</th>
+                  </tr>
+                </thead>
+                <tbody id="preview-cast-body"></tbody>
+              </table>
+            </div>
+            <p id="preview-cast-empty" class="table-empty" hidden>No cast call times added yet.</p>
+          </section>
+        </div>
+
+        <section id="preview-additional-card" class="additional-preview-card"
+          aria-labelledby="additional-preview-heading">
+          <div class="additional-preview-head">
+            <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <h2 id="additional-preview-heading">Additional Details</h2>
+          </div>
+
+          <div class="additional-cards-grid">
+            <div class="info-tile" id="tile-location-details">
+              <span class="yellow-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+              </span>
+              <div class="info-tile-body">
+                <h3>LOCATION</h3>
+                <p id="preview-location-details"></p>
+              </div>
+            </div>
+
+            <div class="info-tile" id="tile-parking">
+              <span class="yellow-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path
+                    d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2">
+                  </path>
+                  <circle cx="6.5" cy="16.5" r="2.5"></circle>
+                  <circle cx="16.5" cy="16.5" r="2.5"></circle>
+                </svg>
+              </span>
+              <div class="info-tile-body">
+                <h3>PARKING</h3>
+                <p id="preview-parking"></p>
+              </div>
+            </div>
+
+            <div class="info-tile" id="tile-catering">
+              <span class="yellow-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path>
+                  <path d="M7 2v20"></path>
+                  <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path>
+                </svg>
+              </span>
+              <div class="info-tile-body">
+                <h3>CATERING</h3>
+                <p id="preview-catering"></p>
+              </div>
+            </div>
+
+            <div class="info-tile" id="tile-production-contact">
+              <span class="yellow-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path
+                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                  </path>
+                </svg>
+              </span>
+              <div class="info-tile-body">
+                <h3>PRODUCTION CONTACT</h3>
+                <p id="preview-production-contact"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </article>
+    </section>
+  </main>
+</body>
+
+</html>
