@@ -1,5 +1,5 @@
 /* =========================================================================
-   THEME TOKENS — Edit brand colors, backgrounds, and radii here
+   1. THEME TOKENS — Brand colors, surfaces, borders, and corner radii
    ========================================================================= */
 :root {
   --brand-yellow: #fed402;
@@ -34,6 +34,9 @@
   --radius-sm: 8px;
 }
 
+/* =========================================================================
+   2. BASE & RESET — Typography, box-sizing, and touch behavior
+   ========================================================================= */
 *,
 *::before,
 *::after {
@@ -61,7 +64,9 @@ textarea {
   touch-action: manipulation;
 }
 
-/* Sticky Top Yellow Header Bar */
+/* =========================================================================
+   3. STICKY TOP BAR — Brand logo, centered app title, and mode switcher
+   ========================================================================= */
 .brand-topbar {
   position: sticky;
   inset-block-start: 0;
@@ -142,7 +147,9 @@ textarea {
   color: var(--surface);
 }
 
-/* Main Centered Shell */
+/* =========================================================================
+   4. PAGE SHELL & UNSAVED BANNER — View switching and preview warning
+   ========================================================================= */
 .app-shell {
   max-inline-size: 1180px;
   margin-inline: auto;
@@ -182,7 +189,9 @@ textarea {
   color: var(--warn-ink);
 }
 
-/* Edit Page Cards */
+/* =========================================================================
+   5. EDIT DETAILS FORM & CARDS — Shoot details & additional details inputs
+   ========================================================================= */
 #call-sheet-form {
   display: flex;
   flex-direction: column;
@@ -260,6 +269,7 @@ textarea {
   inline-size: 100%;
   min-inline-size: 0;
   font: inherit;
+  /* Keep >= 1rem (16px) to prevent automatic viewport zoom on iOS Safari */
   font-size: max(1rem, 1em);
   min-block-size: 46px;
   padding-inline: 0.75rem;
@@ -315,7 +325,9 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* Scenes & Cast Side-by-Side */
+/* =========================================================================
+   6. INLINE SCENES & CAST EDITORS — Multi-row dynamic input grids
+   ========================================================================= */
 .editor-two-col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -332,11 +344,14 @@ button:focus-visible {
   color: var(--ink-secondary);
 }
 
-.inline-cols-scenes {
+/* Column grids shared by desktop column headers and dynamic input rows */
+.inline-cols-scenes,
+.inline-row-scene {
   grid-template-columns: 18px minmax(112px, 0.9fr) minmax(74px, 0.6fr) minmax(0, 1.7fr) 36px;
 }
 
-.inline-cols-cast {
+.inline-cols-cast,
+.inline-row-cast {
   grid-template-columns: 18px minmax(112px, 0.9fr) minmax(0, 1.15fr) minmax(0, 1.15fr) 36px;
 }
 
@@ -350,14 +365,6 @@ button:focus-visible {
   display: grid;
   gap: 0.5rem;
   align-items: center;
-}
-
-.inline-row-scene {
-  grid-template-columns: 18px minmax(112px, 0.9fr) minmax(74px, 0.6fr) minmax(0, 1.7fr) 36px;
-}
-
-.inline-row-cast {
-  grid-template-columns: 18px minmax(112px, 0.9fr) minmax(0, 1.15fr) minmax(0, 1.15fr) 36px;
 }
 
 .inline-row input {
@@ -433,7 +440,9 @@ button:focus-visible {
   gap: 0.9rem 1rem;
 }
 
-/* Footer Actions */
+/* =========================================================================
+   7. EDITOR FOOTER & SAVE STATUS — Load Sample, Clear, Save, and status pill
+   ========================================================================= */
 .form-error {
   margin: 0;
   padding: 0.65rem 0.9rem;
@@ -461,20 +470,42 @@ button:focus-visible {
 }
 
 .save-status {
-  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 38px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.85rem;
   font-weight: 700;
-  color: #15803d;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.save-status[hidden] {
+  display: none;
+}
+
+.save-status::before {
+  content: "";
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
 }
 
 .save-status-saved {
   color: #15803d;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
 }
 
 .save-status-unsaved {
-  color: var(--danger);
-  background: transparent;
-  border: 0;
-  padding: 0;
+  color: #b91c1c;
+  background: var(--danger-bg);
+  border-color: #fecaca;
 }
 
 .editor-footer-right {
@@ -483,7 +514,9 @@ button:focus-visible {
   gap: 0.75rem;
 }
 
-/* Buttons */
+/* =========================================================================
+   8. BUTTONS — Shared button variants and icons
+   ========================================================================= */
 .btn {
   appearance: none;
   font: inherit;
@@ -556,9 +589,9 @@ button:focus-visible {
   flex-shrink: 0;
 }
 
-/* =========================================
-   PAGE 2: PREVIEW & READ-ONLY CALL SHEET
-   ========================================= */
+/* =========================================================================
+   9. CALL SHEET DOCUMENT — Preview Call Sheet & Read-Only Share View
+   ========================================================================= */
 .view-shell {
   max-inline-size: 1080px;
   margin-inline: auto;
@@ -892,7 +925,9 @@ button:focus-visible {
   color: var(--ink-muted);
 }
 
-/* Responsive Breakpoints */
+/* =========================================================================
+   10. RESPONSIVE BREAKPOINTS — Tablet, touch targets, and mobile layouts
+   ========================================================================= */
 @media (max-width: 1020px) {
   .editor-two-col,
   .preview-tables-grid {
@@ -901,21 +936,25 @@ button:focus-visible {
 }
 
 @media (max-width: 860px) {
+  /* Equal outer columns keep the header title centered relative to the viewport */
   .brand-topbar-inner {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
     padding-block: 0.55rem;
-    gap: 0.55rem 0.75rem;
+    gap: 0.55rem 0.65rem;
   }
 
   .topbar-brand {
     grid-column: 1;
+    justify-self: start;
   }
 
   .topbar-title {
     grid-column: 2;
-    justify-self: end;
-    text-align: end;
-    font-size: 0.98rem;
+    justify-self: center;
+    text-align: center;
+    text-wrap: balance;
+    font-size: clamp(0.9rem, 3.6vw, 1.12rem);
+    line-height: 1.2;
     white-space: normal;
   }
 
@@ -981,6 +1020,7 @@ button:focus-visible {
   }
 
   .brand-topbar-inner {
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
     padding-inline: 0.85rem;
   }
 
@@ -992,6 +1032,16 @@ button:focus-visible {
   .sheet-doc {
     padding: 0.95rem;
     border-radius: 12px;
+  }
+
+  .unsaved-banner {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .unsaved-banner .btn {
+    inline-size: 100%;
   }
 
   .sheet-logo {
@@ -1043,9 +1093,11 @@ button:focus-visible {
     overflow-wrap: anywhere;
   }
 
+  /* Keep natural top-to-bottom flow: Load Sample + Save Status above Clear + Save */
   .editor-footer {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
+    gap: 0.75rem;
   }
 
   .editor-footer-left {
@@ -1058,7 +1110,9 @@ button:focus-visible {
   }
 }
 
-/* Print / PDF Layout */
+/* =========================================================================
+   11. PRINT / PDF STYLES — A4 portrait export layout
+   ========================================================================= */
 @page {
   size: A4 portrait;
   margin: 10mm;

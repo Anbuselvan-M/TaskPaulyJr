@@ -1,21 +1,26 @@
 /**
  * app.js — Editor & Preview controller for index.html.
  *
- * Where to make changes:
- * - localStorage persistence key & sample data migration: STORAGE_KEY, loadFromStorage()
- * - Saved vs. draft state & "Saved!" / "Unsaved Changes!" indicator: updateDirtyIndicators()
- * - Inline Scene / Cast row editors: renderScenesEditor(), renderCastEditor()
- * - Required-field validation on Save: validateForm()
- * - Button click / input handlers (Save, Clear, Load Sample, Share, Download PDF): bindEvents()
+ * Sections in this file:
+ * 1. Configuration, State & DOM Refs — Draft/saved state and element map
+ * 2. Empty Starter State & Dirty UI  — Blank-on-open state, "Unsaved Changes!" & 3s "Saved!" badge
+ * 3. Mode Switching & Form Sync      — Edit/Preview toggles, syncing inputs from draft state
+ * 4. Inline Editors (Scenes & Cast)  — Shared row renderer, starter placeholder rows, deletion
+ * 5. Form Validation                 — Required field checks & inline row validation on Save
+ * 6. Preview, PDF & Share Actions    — Document rendering, print-to-PDF, clipboard/Web Share
+ * 7. Event Binding & Initialization  — Wiring all user interactions and booting the app
  */
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'tiny-call-sheet:v2';
+  /* =========================================================================
+     1. CONFIGURATION, STATE & DOM REFS
+     ========================================================================= */
+  const LEGACY_STORAGE_KEYS = ['tiny-call-sheet:v2', 'tiny-call-sheet:v3'];
   const CallSheet = window.CallSheet;
   const Renderer = window.CallSheetRenderer;
 
-  // Backward-compatible redirect if someone opens an older index.html#sheet=... URL
+  // Redirect older index.html#sheet=... URLs to the dedicated read-only view.html page
   if (window.location.hash && window.location.hash.startsWith('#sheet=')) {
     const viewUrl = new URL('view.html', window.location.href);
     viewUrl.hash = window.location.hash;
@@ -23,13 +28,14 @@
     return;
   }
 
-  // savedSheet drives Preview Call Sheet and Share links; draftSheet holds unsaved edits
+  // savedSheet powers Preview, PDF, and Share links; draftSheet holds live form edits
   const state = {
     savedSheet: CallSheet.createEmptySheet(),
     draftSheet: CallSheet.createEmptySheet(),
     mode: 'edit',
   };
 
+  // Cache all interactive DOM nodes once on startup
   const els = {
     appShell: document.getElementById('app-shell'),
     modeEditBtn: document.getElementById('mode-edit-btn'),
@@ -91,7 +97,13 @@
   };
 
   let feedbackTimer = null;
+  let saveFeedbackTimer = null;
+  let showingSavedFeedback = false;
 
+  /* =========================================================================
+     2. EMPTY STARTER STATE & UNSAVED STATUS TRACKING
+     ========================================================================= */
+  // Generate unique row IDs for dynamic Scene and Cast entries
   function makeId(prefix) {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
       return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
@@ -99,6 +111,150 @@
     return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   }
 
+  function createEmptySceneRow() {
+    return { id: makeId('sc'), number: '', description: '', time: '' };
+  }
+
+  function createEmptyCastRow() {
+    return { id: makeId('ca'), name: '', character: '', callTime: '' };
+  }
+
+  // Ensure Scenes & Cast each start with 1 blank placeholder row ready for direct typing
+  function withStarterRows(sheet) {
+    const draft = CallSheet.cloneSheet(sheet);
+    if (draft.scenes.length === 0) {
+      draft.scenes.push(createEmptySceneRow());
+    }
+    if (draft.cast.length === 0) {
+      draft.cast.push(createEmptyCastRow());
+    }
+    return draft;
+  }
+
+  // Clear older localStorage keys so prior sessions never pre-fill on open/reload
+  function clearLegacyStorage() {
+    try {
+      for (const key of LEGACY_STORAGE_KEYS) {
+        window.localStorage.removeItem(key);
+      }
+    } catch (_err) {
+      // Ignore storage access errors in restricted contexts.
+    }
+  }
+
+  function hasUnsavedChanges() {
+    return !CallSheet.sheetsEqual(state.draftSheet, state.savedSheet);
+  }
+
+  function clearSavedFeedbackTimer() {
+    if (saveFeedbackTimer) {
+      window.clearTimeout(saveFeedbackTimer);
+      saveFeedbackTimer = null;
+    }
+    showingSavedFeedback = false;
+  }
+
+  // Show "Saved!" briefly after clicking Save, then hide automatically within 3 seconds
+  function showSavedFeedback() {
+    clearSavedFeedbackTimer();
+    showingSavedFeedback = true;
+    updateDirtyIndicators();
+    saveFeedbackTimer = window.setTimeout(() => {
+      saveFeedbackTimer = null;
+      showingSavedFeedback = false;
+      updateDirtyIndicators();
+    }, 3000);
+  }
+
+  // Sync both the Preview unsaved warning banner and the footer status badge
+  function updateDirtyIndicators() {
+    const dirty = hasUnsavedChanges();
+    els.unsavedBanner.hidden = !dirty;
+
+    if (dirty) {
+      clearSavedFeedbackTimer();
+      els.saveStatus.textContent = 'Unsaved Changes!';
+      els.saveStatus.classList.add('save-status-unsaved');
+      els.saveStatus.classList.remove('save-status-saved');
+      els.saveStatus.hidden = false;
+      return;
+    }
+
+    if (showingSavedFeedback) {
+      els.saveStatus.textContent = 'Saved!';
+      els.saveStatus.classList.add('save-status-saved');
+      els.saveStatus.classList.remove('save-status-unsaved');
+      els.saveStatus.hidden = false;
+      return;
+    }
+
+    els.saveStatus.textContent = '';
+    els.saveStatus.hidden = true;
+  }
+
+  /* =========================================================================
+     3. MODE SWITCHING & FORM SYNCHRONIZATION
+     ========================================================================= */
+  function updateDocumentTitle() {
+    document.title = CallSheet.formatPdfTitle(state.savedSheet);
+  }
+
+  // Toggle between Page 1 (Edit Details) and Page 2 (Preview Call Sheet)
+  function setMode(nextMode, scrollTop) {
+    state.mode = nextMode === 'sheet' ? 'sheet' : 'edit';
+    els.appShell.dataset.mode = state.mode;
+    els.modeEditBtn.setAttribute('aria-pressed', String(state.mode === 'edit'));
+    els.modePreviewBtn.setAttribute('aria-pressed', String(state.mode === 'sheet'));
+    if (state.mode === 'sheet') {
+      renderPreview();
+    }
+    if (scrollTop) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }
+
+  // Push current draftSheet values into all static Shoot Details & Additional Details fields
+  function syncStaticInputs() {
+    const { shootDay, additional } = state.draftSheet;
+    els.shootTitle.value = shootDay.title;
+    els.shootProject.value = shootDay.project;
+    els.shootSchedule.value = shootDay.schedule;
+    els.shootDate.value = shootDay.date;
+    els.shootLocation.value = shootDay.location;
+    els.generalCall.value = shootDay.generalCall;
+
+    els.addLocationDetails.value = additional.locationDetails;
+    els.addParking.value = additional.parking;
+    els.addCatering.value = additional.catering;
+    els.addProductionContact.value = additional.productionContact;
+  }
+
+  function clearFieldError(input) {
+    input.removeAttribute('aria-invalid');
+    if (!els.editError.hidden) els.editError.hidden = true;
+  }
+
+  function clearEditError() {
+    els.editError.hidden = true;
+    els.editError.textContent = '';
+    for (const el of els.form.querySelectorAll('[aria-invalid="true"]')) {
+      el.removeAttribute('aria-invalid');
+    }
+  }
+
+  // Replace draft state (used by Load Sample and Clear) and refresh all editor UI
+  function applyDraftSheet(nextSheet) {
+    state.draftSheet = nextSheet;
+    clearEditError();
+    syncStaticInputs();
+    renderScenesEditor(false);
+    renderCastEditor(false);
+    updateDirtyIndicators();
+  }
+
+  /* =========================================================================
+     4. INLINE EDITORS (SCENES & CAST)
+     ========================================================================= */
   function createGripIcon() {
     const span = document.createElement('span');
     span.className = 'row-grip';
@@ -119,96 +275,7 @@
     return btn;
   }
 
-  function loadFromStorage() {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw === null) {
-        return CallSheet.createSampleSheet();
-      }
-      const loaded = CallSheet.normalizeSheet(JSON.parse(raw));
-      loaded.scenes = loaded.scenes.map((scene) =>
-        scene.id === 'sc-4' && scene.description === 'Wrap scene – at the café'
-          ? { ...scene, description: 'Wrap scene – at the cafe' }
-          : scene
-      );
-      loaded.cast = loaded.cast.map((member) =>
-        member.id === 'ca-6' && member.character === 'Café Owner'
-          ? { ...member, character: 'cafe owner' }
-          : member
-      );
-      return loaded;
-    } catch (_err) {
-      return CallSheet.createSampleSheet();
-    }
-  }
-
-  function persistSavedSheet() {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedSheet));
-      return true;
-    } catch (_err) {
-      return false;
-    }
-  }
-
-  function hasUnsavedChanges() {
-    return !CallSheet.sheetsEqual(state.draftSheet, state.savedSheet);
-  }
-
-  function updateDirtyIndicators() {
-    const dirty = hasUnsavedChanges();
-    els.unsavedBanner.hidden = !dirty;
-    if (dirty) {
-      els.saveStatus.textContent = 'Unsaved Changes!';
-      els.saveStatus.classList.add('save-status-unsaved');
-      els.saveStatus.classList.remove('save-status-saved');
-    } else {
-      els.saveStatus.textContent = 'Saved!';
-      els.saveStatus.classList.add('save-status-saved');
-      els.saveStatus.classList.remove('save-status-unsaved');
-    }
-  }
-
-  function updateDocumentTitle() {
-    document.title = CallSheet.formatPdfTitle(state.savedSheet);
-  }
-
-  function setMode(nextMode, scrollTop) {
-    state.mode = nextMode === 'sheet' ? 'sheet' : 'edit';
-    els.appShell.dataset.mode = state.mode;
-    els.modeEditBtn.setAttribute('aria-pressed', String(state.mode === 'edit'));
-    els.modePreviewBtn.setAttribute('aria-pressed', String(state.mode === 'sheet'));
-    if (state.mode === 'sheet') {
-      renderPreview();
-    }
-    if (scrollTop) {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    }
-  }
-
-  function syncStaticInputs() {
-    const { shootDay, additional } = state.draftSheet;
-    els.shootTitle.value = shootDay.title;
-    els.shootProject.value = shootDay.project;
-    els.shootSchedule.value = shootDay.schedule;
-    els.shootDate.value = shootDay.date;
-    els.shootLocation.value = shootDay.location;
-    els.generalCall.value = shootDay.generalCall;
-
-    els.addLocationDetails.value = additional.locationDetails;
-    els.addParking.value = additional.parking;
-    els.addCatering.value = additional.catering;
-    els.addProductionContact.value = additional.productionContact;
-  }
-
-  function clearEditError() {
-    els.editError.hidden = true;
-    els.editError.textContent = '';
-    for (const el of els.form.querySelectorAll('[aria-invalid="true"]')) {
-      el.removeAttribute('aria-invalid');
-    }
-  }
-
+  // Wrap an input with a mobile-only label so rows stack cleanly on small screens
   function wrapCell(labelText, inputEl, isWide) {
     const cell = document.createElement('div');
     cell.className = isWide ? 'mobile-cell mobile-cell-wide' : 'mobile-cell';
@@ -220,136 +287,224 @@
     return cell;
   }
 
-  function renderScenesEditor(focusLast) {
-    const scenes = state.draftSheet.scenes;
-    els.scenesEmptyHint.hidden = scenes.length > 0;
+  function createRowInput({ type, value, placeholder, ariaLabel, onChange }) {
+    const input = document.createElement('input');
+    input.type = type;
+    input.value = value;
+    if (placeholder) input.placeholder = placeholder;
+    input.setAttribute('aria-label', ariaLabel);
+    input.addEventListener('input', () => {
+      onChange(input.value);
+      clearFieldError(input);
+      updateDirtyIndicators();
+    });
+    return input;
+  }
 
-    els.scenesRows.replaceChildren(
-      ...scenes.map((scene, idx) => {
+  // Shared row renderer used by both Scenes and Cast editors
+  function renderInlineList({ items, containerEl, emptyHintEl, rowClassName, buildFields, getRemoveLabel, onRemove, focusLast }) {
+    emptyHintEl.hidden = items.length > 0;
+
+    containerEl.replaceChildren(
+      ...items.map((item, idx) => {
         const row = document.createElement('div');
-        row.className = 'inline-row inline-row-scene';
+        row.className = `inline-row ${rowClassName}`;
 
-        const timeInput = document.createElement('input');
-        timeInput.type = 'time';
-        timeInput.value = scene.time;
-        timeInput.setAttribute('aria-label', `Scene ${idx + 1} time`);
-        timeInput.addEventListener('input', () => {
-          scene.time = timeInput.value;
-          timeInput.removeAttribute('aria-invalid');
-          updateDirtyIndicators();
-        });
-
-        const numInput = document.createElement('input');
-        numInput.type = 'text';
-        numInput.value = scene.number;
-        numInput.placeholder = 'S-1';
-        numInput.setAttribute('aria-label', `Scene ${idx + 1} number`);
-        numInput.addEventListener('input', () => {
-          scene.number = numInput.value.trim();
-          numInput.removeAttribute('aria-invalid');
-          updateDirtyIndicators();
-        });
-
-        const descInput = document.createElement('input');
-        descInput.type = 'text';
-        descInput.className = 'row-desc-input';
-        descInput.value = scene.description;
-        descInput.placeholder = 'Scene description';
-        descInput.setAttribute('aria-label', `Scene ${idx + 1} description`);
-        descInput.addEventListener('input', () => {
-          scene.description = descInput.value.trim();
-          descInput.removeAttribute('aria-invalid');
-          updateDirtyIndicators();
-        });
-
-        const trashBtn = createTrashButton(`Remove scene ${scene.number || idx + 1}`, () => {
-          state.draftSheet.scenes = state.draftSheet.scenes.filter((s) => s.id !== scene.id);
-          renderScenesEditor(false);
-          updateDirtyIndicators();
-        });
-
-        row.append(
-          createGripIcon(),
-          wrapCell('Time *', timeInput, false),
-          wrapCell('Scene No. *', numInput, false),
-          wrapCell('Description *', descInput, true),
-          trashBtn
+        const cells = buildFields(item, idx).map((field) =>
+          wrapCell(field.mobileLabel, createRowInput(field.input), field.isWide)
         );
+        const trashBtn = createTrashButton(getRemoveLabel(item, idx), () => onRemove(item.id));
+
+        row.append(createGripIcon(), ...cells, trashBtn);
         return row;
       })
     );
 
-    if (focusLast && els.scenesRows.lastElementChild) {
-      const firstInput = els.scenesRows.lastElementChild.querySelector('input');
+    if (focusLast && containerEl.lastElementChild) {
+      const firstInput = containerEl.lastElementChild.querySelector('input');
       if (firstInput) firstInput.focus();
     }
+  }
+
+  function renderScenesEditor(focusLast) {
+    renderInlineList({
+      items: state.draftSheet.scenes,
+      containerEl: els.scenesRows,
+      emptyHintEl: els.scenesEmptyHint,
+      rowClassName: 'inline-row-scene',
+      focusLast,
+      getRemoveLabel: (scene, idx) => `Remove scene ${scene.number || idx + 1}`,
+      onRemove: (id) => {
+        state.draftSheet.scenes = state.draftSheet.scenes.filter((s) => s.id !== id);
+        renderScenesEditor(false);
+        updateDirtyIndicators();
+      },
+      buildFields: (scene, idx) => [
+        {
+          mobileLabel: 'Time *',
+          isWide: false,
+          input: {
+            type: 'time',
+            value: scene.time,
+            ariaLabel: `Scene ${idx + 1} time`,
+            onChange: (val) => { scene.time = val; },
+          },
+        },
+        {
+          mobileLabel: 'Scene No. *',
+          isWide: false,
+          input: {
+            type: 'text',
+            value: scene.number,
+            placeholder: 'S-1',
+            ariaLabel: `Scene ${idx + 1} number`,
+            onChange: (val) => { scene.number = val.trim(); },
+          },
+        },
+        {
+          mobileLabel: 'Description *',
+          isWide: true,
+          input: {
+            type: 'text',
+            value: scene.description,
+            placeholder: 'Scene description',
+            ariaLabel: `Scene ${idx + 1} description`,
+            onChange: (val) => { scene.description = val.trim(); },
+          },
+        },
+      ],
+    });
   }
 
   function renderCastEditor(focusLast) {
-    const cast = state.draftSheet.cast;
-    els.castEmptyHint.hidden = cast.length > 0;
-
-    els.castRows.replaceChildren(
-      ...cast.map((member, idx) => {
-        const row = document.createElement('div');
-        row.className = 'inline-row inline-row-cast';
-
-        const timeInput = document.createElement('input');
-        timeInput.type = 'time';
-        timeInput.value = member.callTime;
-        timeInput.setAttribute('aria-label', `Cast ${idx + 1} call time`);
-        timeInput.addEventListener('input', () => {
-          member.callTime = timeInput.value;
-          timeInput.removeAttribute('aria-invalid');
-          updateDirtyIndicators();
-        });
-
-        const nameInput = document.createElement('input');
-        nameInput.type = 'text';
-        nameInput.value = member.name;
-        nameInput.placeholder = 'Actor name';
-        nameInput.setAttribute('aria-label', `Cast ${idx + 1} name`);
-        nameInput.addEventListener('input', () => {
-          member.name = nameInput.value.trim();
-          nameInput.removeAttribute('aria-invalid');
-          updateDirtyIndicators();
-        });
-
-        const charInput = document.createElement('input');
-        charInput.type = 'text';
-        charInput.className = 'row-char-input';
-        charInput.value = member.character;
-        charInput.placeholder = 'Character';
-        charInput.setAttribute('aria-label', `Cast ${idx + 1} character`);
-        charInput.addEventListener('input', () => {
-          member.character = charInput.value.trim();
-          charInput.removeAttribute('aria-invalid');
-          updateDirtyIndicators();
-        });
-
-        const trashBtn = createTrashButton(`Remove cast member ${member.name || idx + 1}`, () => {
-          state.draftSheet.cast = state.draftSheet.cast.filter((c) => c.id !== member.id);
-          renderCastEditor(false);
-          updateDirtyIndicators();
-        });
-
-        row.append(
-          createGripIcon(),
-          wrapCell('Call Time *', timeInput, false),
-          wrapCell('Name *', nameInput, false),
-          wrapCell('Character *', charInput, true),
-          trashBtn
-        );
-        return row;
-      })
-    );
-
-    if (focusLast && els.castRows.lastElementChild) {
-      const firstInput = els.castRows.lastElementChild.querySelector('input');
-      if (firstInput) firstInput.focus();
-    }
+    renderInlineList({
+      items: state.draftSheet.cast,
+      containerEl: els.castRows,
+      emptyHintEl: els.castEmptyHint,
+      rowClassName: 'inline-row-cast',
+      focusLast,
+      getRemoveLabel: (member, idx) => `Remove cast member ${member.name || idx + 1}`,
+      onRemove: (id) => {
+        state.draftSheet.cast = state.draftSheet.cast.filter((c) => c.id !== id);
+        renderCastEditor(false);
+        updateDirtyIndicators();
+      },
+      buildFields: (member, idx) => [
+        {
+          mobileLabel: 'Call Time *',
+          isWide: false,
+          input: {
+            type: 'time',
+            value: member.callTime,
+            ariaLabel: `Cast ${idx + 1} call time`,
+            onChange: (val) => { member.callTime = val; },
+          },
+        },
+        {
+          mobileLabel: 'Name *',
+          isWide: false,
+          input: {
+            type: 'text',
+            value: member.name,
+            placeholder: 'Actor name',
+            ariaLabel: `Cast ${idx + 1} name`,
+            onChange: (val) => { member.name = val.trim(); },
+          },
+        },
+        {
+          mobileLabel: 'Character *',
+          isWide: true,
+          input: {
+            type: 'text',
+            value: member.character,
+            placeholder: 'Character',
+            ariaLabel: `Cast ${idx + 1} character`,
+            onChange: (val) => { member.character = val.trim(); },
+          },
+        },
+      ],
+    });
   }
 
+  /* =========================================================================
+     5. FORM VALIDATION
+     ========================================================================= */
+  function showValidationError(input, message) {
+    input.setAttribute('aria-invalid', 'true');
+    els.editError.textContent = message;
+    els.editError.hidden = false;
+    input.focus();
+    return false;
+  }
+
+  // Validate dynamic Scene / Cast rows; skips completely blank starter rows
+  function validateInlineRows(containerEl, rowSelector, rowKind, fieldsDesc) {
+    const rows = Array.from(containerEl.querySelectorAll(rowSelector));
+    for (let i = 0; i < rows.length; i += 1) {
+      const [firstInput, secondInput, thirdInput] = rows[i].querySelectorAll('input');
+      const v1 = firstInput.value;
+      const v2 = secondInput.value.trim();
+      const v3 = thirdInput.value.trim();
+
+      if (!v1 && !v2 && !v3) continue;
+
+      if (!v1 || !v2 || !v3) {
+        const firstEmpty = !v1 ? firstInput : !v2 ? secondInput : thirdInput;
+        return showValidationError(
+          firstEmpty,
+          `Complete ${fieldsDesc} for ${rowKind} row ${i + 1}, or remove it.`
+        );
+      }
+    }
+    return true;
+  }
+
+  function validateForm() {
+    clearEditError();
+
+    const requiredShootFields = [
+      [els.shootTitle, 'Enter a Shoot Day Title (e.g., Shoot Day 01).'],
+      [els.shootProject, 'Enter a Project / Film name.'],
+      [els.shootSchedule, 'Enter a Schedule label (e.g., Schedule A).'],
+      [els.shootDate, 'Choose a Shoot Date.'],
+      [els.shootLocation, 'Enter a Location.'],
+      [els.generalCall, 'Choose a General Call Time.'],
+    ];
+
+    for (const [input, msg] of requiredShootFields) {
+      if (!input.value.trim()) {
+        return showValidationError(input, msg);
+      }
+    }
+
+    if (
+      !validateInlineRows(
+        els.scenesRows,
+        '.inline-row-scene',
+        'Scene',
+        'Time, Scene No., and Description'
+      )
+    ) {
+      return false;
+    }
+
+    if (
+      !validateInlineRows(
+        els.castRows,
+        '.inline-row-cast',
+        'Cast',
+        'Call Time, Name, and Character'
+      )
+    ) {
+      return false;
+    }
+
+    return true;
+  }
+
+  /* =========================================================================
+     6. PREVIEW, PDF EXPORT & SHARE LINK ACTIONS
+     ========================================================================= */
   function renderPreview() {
     updateDocumentTitle();
     Renderer.renderCallSheet(state.savedSheet, els.previewRefs);
@@ -392,72 +547,16 @@
     return ok;
   }
 
-  function validateForm() {
-    clearEditError();
-
-    const requiredShootFields = [
-      [els.shootTitle, 'Enter a Shoot Day Title (e.g., Shoot Day 01).'],
-      [els.shootProject, 'Enter a Project / Film name.'],
-      [els.shootSchedule, 'Enter a Schedule label (e.g., Schedule A).'],
-      [els.shootDate, 'Choose a Shoot Date.'],
-      [els.shootLocation, 'Enter a Location.'],
-      [els.generalCall, 'Choose a General Call Time.'],
-    ];
-
-    for (const [input, msg] of requiredShootFields) {
-      if (!input.value.trim()) {
-        input.setAttribute('aria-invalid', 'true');
-        els.editError.textContent = msg;
-        els.editError.hidden = false;
-        input.focus();
-        return false;
-      }
-    }
-
-    const sceneRowEls = Array.from(els.scenesRows.querySelectorAll('.inline-row-scene'));
-    for (let i = 0; i < sceneRowEls.length; i += 1) {
-      const inputs = sceneRowEls[i].querySelectorAll('input');
-      const [timeInput, numInput, descInput] = inputs;
-      if (!timeInput.value || !numInput.value.trim() || !descInput.value.trim()) {
-        const firstEmpty = !timeInput.value
-          ? timeInput
-          : !numInput.value.trim()
-            ? numInput
-            : descInput;
-        firstEmpty.setAttribute('aria-invalid', 'true');
-        els.editError.textContent = `Complete Time, Scene No., and Description for Scene row ${i + 1}, or remove it.`;
-        els.editError.hidden = false;
-        firstEmpty.focus();
-        return false;
-      }
-    }
-
-    const castRowEls = Array.from(els.castRows.querySelectorAll('.inline-row-cast'));
-    for (let i = 0; i < castRowEls.length; i += 1) {
-      const inputs = castRowEls[i].querySelectorAll('input');
-      const [timeInput, nameInput, charInput] = inputs;
-      if (!timeInput.value || !nameInput.value.trim() || !charInput.value.trim()) {
-        const firstEmpty = !timeInput.value
-          ? timeInput
-          : !nameInput.value.trim()
-            ? nameInput
-            : charInput;
-        firstEmpty.setAttribute('aria-invalid', 'true');
-        els.editError.textContent = `Complete Call Time, Name, and Character for Cast row ${i + 1}, or remove it.`;
-        els.editError.hidden = false;
-        firstEmpty.focus();
-        return false;
-      }
-    }
-
-    return true;
-  }
-
+  /* =========================================================================
+     7. EVENT BINDING & INITIALIZATION
+     ========================================================================= */
   function bindEvents() {
+    // Top-bar mode switcher & Preview "Back to Edit" button
     els.modeEditBtn.addEventListener('click', () => setMode('edit', true));
     els.modePreviewBtn.addEventListener('click', () => setMode('sheet', true));
     els.unsavedBackBtn.addEventListener('click', () => setMode('edit', true));
 
+    // Live-bind Shoot Details inputs into draftSheet
     const shootDayBindings = [
       [els.shootTitle, 'title', true],
       [els.shootProject, 'project', true],
@@ -469,12 +568,12 @@
     for (const [input, key, shouldTrim] of shootDayBindings) {
       input.addEventListener('input', () => {
         state.draftSheet.shootDay[key] = shouldTrim ? input.value.trim() : input.value;
-        input.removeAttribute('aria-invalid');
-        if (!els.editError.hidden) els.editError.hidden = true;
+        clearFieldError(input);
         updateDirtyIndicators();
       });
     }
 
+    // Live-bind optional Additional Details textareas into draftSheet
     const additionalBindings = [
       [els.addLocationDetails, 'locationDetails'],
       [els.addParking, 'parking'],
@@ -488,55 +587,40 @@
       });
     }
 
+    // Add Scene & Add Cast row buttons
     els.addSceneBtn.addEventListener('click', () => {
-      state.draftSheet.scenes.push({
-        id: makeId('sc'),
-        number: '',
-        description: '',
-        time: '',
-      });
+      state.draftSheet.scenes.push(createEmptySceneRow());
       renderScenesEditor(true);
       updateDirtyIndicators();
     });
 
     els.addCastBtn.addEventListener('click', () => {
-      state.draftSheet.cast.push({
-        id: makeId('ca'),
-        name: '',
-        character: '',
-        callTime: '',
-      });
+      state.draftSheet.cast.push(createEmptyCastRow());
       renderCastEditor(true);
       updateDirtyIndicators();
     });
 
+    // Load Sample button — the only place that fills preset sample shoot data
     els.loadSampleBtn.addEventListener('click', () => {
-      state.draftSheet = CallSheet.createSampleSheet();
-      clearEditError();
-      syncStaticInputs();
-      renderScenesEditor(false);
-      renderCastEditor(false);
-      updateDirtyIndicators();
+      applyDraftSheet(CallSheet.createSampleSheet());
     });
 
+    // Clear button — resets draft back to empty fields with starter placeholder rows
     els.clearAllBtn.addEventListener('click', () => {
-      state.draftSheet = CallSheet.createEmptySheet();
-      clearEditError();
-      syncStaticInputs();
-      renderScenesEditor(false);
-      renderCastEditor(false);
-      updateDirtyIndicators();
+      applyDraftSheet(withStarterRows(CallSheet.createEmptySheet()));
     });
 
+    // Save button — validates, updates Preview/Share state, and shows "Saved!" for 3s
     els.form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!validateForm()) return;
       state.savedSheet = CallSheet.cloneSheet(state.draftSheet);
-      persistSavedSheet();
+      showSavedFeedback();
       renderPreview();
       setMode('sheet', true);
     });
 
+    // Download PDF (Print) & Share Link actions in Preview header
     els.downloadPdfBtn.addEventListener('click', () => {
       updateDocumentTitle();
       window.print();
@@ -576,12 +660,21 @@
   }
 
   function init() {
-    state.savedSheet = loadFromStorage();
-    state.draftSheet = CallSheet.cloneSheet(state.savedSheet);
+    clearLegacyStorage();
+    state.savedSheet = CallSheet.createEmptySheet();
+    state.draftSheet = withStarterRows(state.savedSheet);
     syncStaticInputs();
     bindEvents();
     setMode('edit');
     renderAll();
+
+    // Ensure browser back/forward cache restoration keeps inputs synced to state
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        syncStaticInputs();
+        renderAll();
+      }
+    });
   }
 
   init();

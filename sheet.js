@@ -1,12 +1,11 @@
 /**
  * sheet.js — Core data model, sorting, formatting, and URL-sharing helpers.
  *
- * Where to make changes:
- * - Default sample shoot data ("Load Sample" & initial load): createSampleSheet()
- * - Date / time display formats: formatTime(), formatShootDate()
- * - PDF filename format: formatPdfTitle()
- * - Time-order sorting rules: sortScenes(), sortCast()
- * - Share link URL format (#sheet=...): encodeSheetForUrl(), decodeSheetFromUrl(), buildShareUrl()
+ * Sections in this file:
+ * 1. Sheet Builders          — createEmptySheet(), createSampleSheet() ("Load Sample" button)
+ * 2. Validation & Formatting — formatTime(), formatShootDate(), formatPdfTitle()
+ * 3. Normalization & Sorting — normalizeSheet(), cloneSheet(), sheetsEqual(), sortScenes(), sortCast()
+ * 4. Share Link Encoding     — encodeSheetForUrl(), decodeSheetFromUrl(), buildShareUrl()
  *
  * Loaded as window.CallSheet in browsers and exported via module.exports for Node tests.
  */
@@ -19,6 +18,10 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
+
+  /* -------------------------------------------------------------------------
+     1. Sheet Builders (Empty Placeholder Sheet & Sample Sheet)
+     ------------------------------------------------------------------------- */
 
   /**
    * Create an empty call sheet data object.
@@ -133,12 +136,14 @@
   }
 
   /* -------------------------------------------------------------------------
-     Validation & formatting helpers (dates, times, natural scene sorting)
+     2. Validation & Formatting Helpers (internal & public)
      ------------------------------------------------------------------------- */
+  // Used internally by normalizeSheet() and formatShootDate()
   function isValidDateString(value) {
     return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
   }
 
+  // Used internally by normalizeSheet(), parseTimeMinutes(), and formatTime()
   function isValidTimeString(value) {
     return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
   }
@@ -195,6 +200,9 @@
     });
   }
 
+  /* -------------------------------------------------------------------------
+     3. Normalization, Comparison & Chronological Sorting
+     ------------------------------------------------------------------------- */
   function trimText(value) {
     return typeof value === 'string' ? value.trim() : '';
   }
@@ -281,7 +289,7 @@
   }
 
   /* -------------------------------------------------------------------------
-     Share-link encoding/decoding (#sheet=... base64url JSON payload)
+     4. Share-Link Encoding & Decoding (#sheet=... base64url JSON payload)
      ------------------------------------------------------------------------- */
 
   /**
@@ -470,12 +478,10 @@
     return 'Pauly Jr Pictures Call Sheet';
   }
 
+  // Export only the public API consumed by app.js, render.js, view.js, and tests
   return {
     createEmptySheet,
     createSampleSheet,
-    isValidDateString,
-    isValidTimeString,
-    parseTimeMinutes,
     formatTime,
     formatShootDate,
     formatPdfTitle,

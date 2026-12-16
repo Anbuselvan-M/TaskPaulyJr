@@ -7,13 +7,16 @@
   <title>Pauly Jr. Pictures Call Sheet</title>
   <meta name="description"
     content="Film shoot call sheet app. Enter shoot details, scenes, and cast, and preview or share a clean call sheet in time order.">
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="sheet.js"></script>
-  <script defer src="render.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="styles.css?v=6">
+  <script defer src="sheet.js?v=6"></script>
+  <script defer src="render.js?v=6"></script>
+  <script defer src="app.js?v=6"></script>
 </head>
 
 <body>
+  <!-- ===================================================================
+       TOP BRAND HEADER (Logo, App Title, Edit / Preview Mode Switcher)
+       =================================================================== -->
   <header class="brand-topbar no-print">
     <div class="brand-topbar-inner">
       <div class="topbar-brand">
@@ -30,9 +33,12 @@
   </header>
 
   <main id="app-shell" class="app-shell" data-mode="edit">
-    <!-- PAGE 1: EDIT DETAILS -->
+    <!-- =================================================================
+         PAGE 1: EDIT DETAILS FORM
+         ================================================================= -->
     <section id="edit-page" class="edit-page no-print" aria-label="Edit Details">
-      <form id="call-sheet-form" novalidate>
+      <form id="call-sheet-form" autocomplete="off" novalidate>
+        <!-- Section 1: Shoot Day Summary Fields -->
         <section class="panel-card" aria-labelledby="shoot-details-heading">
           <div class="panel-header">
             <div class="panel-title-wrap">
@@ -99,8 +105,9 @@
           </div>
         </section>
 
+        <!-- Section 2: Scenes & Cast Dynamic Lists -->
         <div class="editor-two-col">
-          <!-- Scenes Card -->
+          <!-- Scenes Editor Card -->
           <section class="panel-card" aria-labelledby="scenes-heading">
             <div class="panel-header">
               <div class="panel-title-wrap">
@@ -129,7 +136,7 @@
               add one.</p>
           </section>
 
-          <!-- Cast Card -->
+          <!-- Cast Editor Card -->
           <section class="panel-card" aria-labelledby="cast-heading">
             <div class="panel-header">
               <div class="panel-title-wrap">
@@ -159,6 +166,7 @@
           </section>
         </div>
 
+        <!-- Section 3: Optional Additional Shoot Notes -->
         <section class="panel-card" aria-labelledby="additional-edit-heading">
           <div class="panel-header">
             <div class="panel-title-wrap">
@@ -195,12 +203,13 @@
           </div>
         </section>
 
+        <!-- Section 4: Form Validation Message & Footer Controls -->
         <p id="edit-error" class="form-error" role="alert" hidden></p>
 
         <div class="editor-footer">
           <div class="editor-footer-left">
             <button type="button" id="load-sample-btn" class="btn btn-brand-yellow btn-sm">Load Sample</button>
-            <span id="save-status" class="save-status save-status-saved" role="status" aria-live="polite">Saved!</span>
+            <span id="save-status" class="save-status save-status-saved" role="status" aria-live="polite" hidden></span>
           </div>
           <div class="editor-footer-right">
             <button type="button" id="clear-all-btn" class="btn btn-outline-blue btn-wide">Clear</button>
@@ -210,8 +219,11 @@
       </form>
     </section>
 
-    <!-- PAGE 2: PREVIEW CALL SHEET -->
+    <!-- =================================================================
+         PAGE 2: PREVIEW CALL SHEET (Print / PDF / Share View)
+         ================================================================= -->
     <section id="preview-page" class="preview-page" aria-label="Preview Call Sheet">
+      <!-- Warning Banner Shown When Draft Has Unsaved Edits -->
       <div id="unsaved-banner" class="unsaved-banner no-print" hidden>
         <p class="unsaved-banner-text">
           You have unsaved changes in <strong>Edit Details</strong>. Click <strong>Save</strong> to update this preview
@@ -221,6 +233,7 @@
       </div>
 
       <article class="sheet-doc" id="call-sheet-doc">
+        <!-- Call Sheet Header (Studio Logo, Shoot Title, PDF & Share Actions) -->
         <header class="sheet-doc-top">
           <div class="sheet-logo-col">
             <img src="pauly-jr-logo.png" alt="Pauly Jr. Pictures" class="sheet-logo" width="124" height="122">
@@ -228,8 +241,8 @@
 
           <div class="sheet-title-col">
             <p class="sheet-kicker">OVERALL CALL SHEET</p>
-            <h1 class="sheet-main-title" id="preview-title">SHOOT DAY 01</h1>
-            <p class="sheet-subtitle" id="preview-subtitle">Feature Film | Schedule A</p>
+            <h1 class="sheet-main-title" id="preview-title">CALL SHEET</h1>
+            <p class="sheet-subtitle" id="preview-subtitle" hidden></p>
           </div>
 
           <div class="sheet-top-actions no-print">
@@ -259,6 +272,7 @@
           </div>
         </header>
 
+        <!-- Summary Strip (Date, Location, General Call Time) -->
         <div class="summary-strip">
           <div class="summary-cell">
             <span class="yellow-badge" aria-hidden="true">
@@ -296,6 +310,7 @@
           </div>
         </div>
 
+        <!-- Scene Schedule & Cast Call Times Tables -->
         <div class="preview-tables-grid">
           <section class="schedule-card" aria-labelledby="scene-schedule-heading">
             <div class="schedule-card-head">
@@ -350,6 +365,7 @@
           </section>
         </div>
 
+        <!-- Additional Shoot Details Tiles (Hidden Automatically When Empty) -->
         <section id="preview-additional-card" class="additional-preview-card"
           aria-labelledby="additional-preview-heading">
           <div class="additional-preview-head">

@@ -1,8 +1,10 @@
 /**
  * view.js — Entry script for the read-only shared page (view.html).
  *
- * Decodes the #sheet=... payload from the URL hash and renders the call sheet
- * via window.CallSheetRenderer without any editing or localStorage controls.
+ * Sections:
+ * 1. DOM References       — Target nodes inside view.html
+ * 2. URL Hash Decoding    — Reads #sheet=... and renders or shows fallback error
+ * 3. Lifecycle Listeners  — Re-renders automatically on hashchange
  */
 (function () {
   'use strict';

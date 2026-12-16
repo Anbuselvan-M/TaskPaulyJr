@@ -4,16 +4,25 @@
  * Used by BOTH:
  * - index.html (Preview Call Sheet tab, via app.js)
  * - view.html  (Read-only shared link page, via view.js)
- *
- * To change how the Preview / PDF / Shared Call Sheet displays shoot header,
- * sorted Scene Schedule rows, Cast Call Times rows, or Additional Details tiles,
- * edit renderCallSheet() here once and both pages update together.
  */
 (function () {
   'use strict';
 
   const CallSheet = window.CallSheet;
 
+  // Helper to build a table cell (<td>) with optional text and CSS class
+  function createTableCell(text, className) {
+    const td = document.createElement('td');
+    if (className) td.className = className;
+    if (text !== undefined) td.textContent = text;
+    return td;
+  }
+
+  /**
+   * Render a complete call sheet object into the provided DOM element references.
+   * @param {object} sheet - Call sheet data object
+   * @param {object} refs  - Map of target DOM nodes for title, tables, and tiles
+   */
   function renderCallSheet(sheet, refs) {
     const { shootDay, scenes, cast, additional } = CallSheet.normalizeSheet(sheet);
 
@@ -28,7 +37,7 @@
     refs.location.textContent = shootDay.location || 'Location TBD';
     refs.generalCall.textContent = CallSheet.formatTime(shootDay.generalCall);
 
-    // 3. Scene Schedule table (sorted chronologically)
+    // 3. Scene Schedule table (sorted chronologically by time, then scene number)
     const validScenes = CallSheet.sortScenes(
       scenes.filter((s) => s.number || s.description || s.time)
     );
@@ -36,26 +45,21 @@
     refs.scenesBody.replaceChildren(
       ...validScenes.map((scene) => {
         const tr = document.createElement('tr');
+        const tdTime = createTableCell(CallSheet.formatTime(scene.time), 'col-time');
 
-        const tdTime = document.createElement('td');
-        tdTime.className = 'col-time';
-        tdTime.textContent = CallSheet.formatTime(scene.time);
-
-        const tdNum = document.createElement('td');
+        const tdNum = createTableCell();
         const pill = document.createElement('span');
         pill.className = 'scene-pill';
         pill.textContent = scene.number || '—';
         tdNum.append(pill);
 
-        const tdDesc = document.createElement('td');
-        tdDesc.textContent = scene.description || 'Untitled scene';
-
+        const tdDesc = createTableCell(scene.description || 'Untitled scene');
         tr.append(tdTime, tdNum, tdDesc);
         return tr;
       })
     );
 
-    // 4. Cast Call Times table (sorted chronologically)
+    // 4. Cast Call Times table (sorted chronologically by call time, then actor name)
     const validCast = CallSheet.sortCast(
       cast.filter((c) => c.name || c.character || c.callTime)
     );
@@ -63,19 +67,11 @@
     refs.castBody.replaceChildren(
       ...validCast.map((member) => {
         const tr = document.createElement('tr');
-
-        const tdTime = document.createElement('td');
-        tdTime.className = 'col-time';
-        tdTime.textContent = CallSheet.formatTime(member.callTime);
-
-        const tdName = document.createElement('td');
-        tdName.className = 'col-name';
-        tdName.textContent = member.name || 'Unnamed';
-
-        const tdChar = document.createElement('td');
-        tdChar.textContent = member.character || '—';
-
-        tr.append(tdTime, tdName, tdChar);
+        tr.append(
+          createTableCell(CallSheet.formatTime(member.callTime), 'col-time'),
+          createTableCell(member.name || 'Unnamed', 'col-name'),
+          createTableCell(member.character || '—')
+        );
         return tr;
       })
     );

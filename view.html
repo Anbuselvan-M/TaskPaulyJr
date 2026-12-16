@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pauly Jr Pictures Call Sheet</title>
   <meta name="description" content="View call sheet in time order.">
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="sheet.js"></script>
-  <script defer src="render.js"></script>
-  <script defer src="view.js"></script>
+  <link rel="stylesheet" href="styles.css?v=6">
+  <script defer src="sheet.js?v=6"></script>
+  <script defer src="render.js?v=6"></script>
+  <script defer src="view.js?v=6"></script>
 </head>
 <body>
   <main class="view-shell">
+    <!-- Read-Only Shared Call Sheet Document -->
     <article class="sheet-doc" id="call-sheet-doc" hidden>
+      <!-- Header (Logo & Shoot Title) -->
       <header class="sheet-doc-top">
         <div class="sheet-logo-col">
           <img
@@ -26,11 +28,12 @@
 
         <div class="sheet-title-col">
           <p class="sheet-kicker">OVERALL CALL SHEET</p>
-          <h1 class="sheet-main-title" id="view-title">SHOOT DAY 01</h1>
+          <h1 class="sheet-main-title" id="view-title">CALL SHEET</h1>
           <p class="sheet-subtitle" id="view-subtitle"></p>
         </div>
       </header>
 
+      <!-- Summary Strip (Date, Location, General Call Time) -->
       <div class="summary-strip">
         <div class="summary-cell">
           <span class="yellow-badge" aria-hidden="true">
@@ -65,6 +68,7 @@
         </div>
       </div>
 
+      <!-- Scene Schedule & Cast Call Times Tables -->
       <div class="preview-tables-grid">
         <section class="schedule-card" aria-labelledby="view-scene-heading">
           <div class="schedule-card-head">
@@ -117,6 +121,7 @@
         </section>
       </div>
 
+      <!-- Additional Shoot Details Tiles -->
       <section id="view-additional-card" class="additional-preview-card" aria-labelledby="view-additional-heading">
         <div class="additional-preview-head">
           <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -184,6 +189,7 @@
       </section>
     </article>
 
+    <!-- Fallback Card for Invalid or Empty #sheet= Links -->
     <section id="view-missing" class="view-error-card" hidden>
       <h1>Call sheet link is invalid or empty</h1>
       <p>Ask the sender for a new share link from Pauly Jr. Pictures Call Sheet.</p>
