@@ -34,6 +34,7 @@ test('formatTime handles midnight, noon, AM, PM, and missing times', () => {
 
 test('formatShootDate formats calendar day cleanly without UTC drift', () => {
   assert.equal(CallSheet.formatShootDate('2025-12-16'), 'Tue, 16 Dec 2025');
+  assert.equal(CallSheet.formatShootDate('2026-12-16'), 'Wed, 16 Dec 2026');
   assert.equal(CallSheet.formatShootDate(''), 'Date TBD');
 });
 
@@ -54,7 +55,7 @@ test('encodeSheetForUrl and decodeSheetFromUrl round-trip full sheet with Unicod
   assert.equal(decoded.shootDay.title, 'Shoot Day 01');
   assert.equal(decoded.shootDay.project, 'Feature Film');
   assert.equal(decoded.shootDay.schedule, 'Schedule A');
-  assert.equal(decoded.shootDay.date, '2025-12-16');
+  assert.match(decoded.shootDay.date, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(decoded.shootDay.location, 'Café Lumière — Kochi 🎬');
   assert.equal(decoded.shootDay.generalCall, '06:00');
   assert.equal(decoded.scenes.length, 4);
@@ -70,10 +71,20 @@ test('decodeSheetFromUrl returns null for malformed payloads', () => {
 });
 
 test('formatPdfTitle includes call sheet date and Pauly Jr Pictures Call Sheet', () => {
+  const fixed = CallSheet.createEmptySheet();
+  fixed.shootDay.date = '2026-12-16';
+  assert.equal(
+    CallSheet.formatPdfTitle(fixed),
+    'Wed, 16 Dec 2026 - Pauly Jr Pictures Call Sheet'
+  );
+
   const sample = CallSheet.createSampleSheet();
+  const now = new Date();
+  const expectedToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  assert.equal(sample.shootDay.date, expectedToday);
   assert.equal(
     CallSheet.formatPdfTitle(sample),
-    'Tue, 16 Dec 2025 - Pauly Jr Pictures Call Sheet'
+    `${CallSheet.formatShootDate(expectedToday)} - Pauly Jr Pictures Call Sheet`
   );
   assert.equal(sample.scenes[3].description, 'Wrap scene – at the cafe');
   assert.equal(sample.cast[5].character, 'cafe owner');

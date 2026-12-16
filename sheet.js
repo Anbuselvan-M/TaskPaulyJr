@@ -48,8 +48,17 @@
     };
   }
 
+  // Return today's local calendar date as YYYY-MM-DD (avoids UTC day-shift)
+  function getTodayDateString() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   /**
-   * Create the Pauly Jr. Pictures sample shoot shown in the layout.
+   * Create the Pauly Jr. Pictures sample shoot shown when clicking "Load Sample".
    * @returns {object}
    */
   function createSampleSheet() {
@@ -58,7 +67,7 @@
         title: 'Shoot Day 01',
         project: 'Feature Film',
         schedule: 'Schedule A',
-        date: '2025-12-16',
+        date: getTodayDateString(),
         location: 'Kochi, Kerala',
         generalCall: '06:00',
       },
