@@ -88,12 +88,71 @@ test('sheetsEqual and cloneSheet detect unsaved edits accurately', () => {
 
   assert.equal(CallSheet.sheetsEqual(saved, draft), true);
 
+  // Changing internal row IDs alone should still be considered equal
+  draft.scenes[0].id = 'different-scene-id';
+  draft.cast[0].id = 'different-cast-id';
+  assert.equal(CallSheet.sheetsEqual(saved, draft), true);
+
   draft.shootDay.location = 'Alleppey, Kerala';
   assert.equal(CallSheet.sheetsEqual(saved, draft), false);
 
   const draft2 = CallSheet.cloneSheet(saved);
   draft2.scenes.push({ id: 'sc-x', number: 'S-5', description: 'Night exterior', time: '18:00' });
   assert.equal(CallSheet.sheetsEqual(saved, draft2), false);
+
+  const draft3 = CallSheet.cloneSheet(saved);
+  draft3.cast[0].name = 'Vikram Rao';
+  assert.equal(CallSheet.sheetsEqual(saved, draft3), false);
+
+  const draft4 = CallSheet.cloneSheet(saved);
+  draft4.additional.parking = 'Valet only';
+  assert.equal(CallSheet.sheetsEqual(saved, draft4), false);
+});
+
+test('normalizeSheet sanitizes invalid inputs, strips blank rows, and validates formats', () => {
+  assert.deepEqual(CallSheet.normalizeSheet(null), CallSheet.createEmptySheet());
+  assert.deepEqual(CallSheet.normalizeSheet('bad'), CallSheet.createEmptySheet());
+
+  const normalized = CallSheet.normalizeSheet({
+    shootDay: {
+      title: '  Shoot Day 02  ',
+      project: '  Short Film ',
+      schedule: ' Schedule B ',
+      date: '16-12-2025', // invalid format (not YYYY-MM-DD)
+      location: '  Mumbai  ',
+      generalCall: '25:99', // invalid time
+    },
+    scenes: [
+      { id: '', number: '', description: '', time: '' }, // completely blank -> stripped
+      { id: 'sc-9', number: ' S-9 ', description: ' Rooftop ', time: '19:45' },
+      { number: 'S-10', description: 'Bad time', time: '99:00' },
+    ],
+    cast: [
+      { number: '', name: '', character: '', callTime: '' }, // completely blank -> stripped
+      { name: ' Maya ', character: ' Lead ', callTime: '07:15' },
+    ],
+    additional: {
+      locationDetails: '  Studio 4  ',
+      parking: '  ',
+      catering: ' Lunch 1 PM ',
+      productionContact: 12345, // non-string -> ''
+    },
+  });
+
+  assert.equal(normalized.shootDay.title, 'Shoot Day 02');
+  assert.equal(normalized.shootDay.date, '');
+  assert.equal(normalized.shootDay.generalCall, '');
+  assert.equal(normalized.scenes.length, 2);
+  assert.equal(normalized.scenes[0].number, 'S-9');
+  assert.equal(normalized.scenes[1].time, '');
+  assert.equal(normalized.cast.length, 1);
+  assert.equal(normalized.cast[0].name, 'Maya');
+  assert.equal(normalized.additional.locationDetails, 'Studio 4');
+  assert.equal(normalized.additional.parking, '');
+  assert.equal(normalized.additional.productionContact, '');
+
+  // Impossible calendar date falls back cleanly without throwing
+  assert.equal(CallSheet.formatShootDate('2025-02-31'), '2025-02-31');
 });
 
 test('buildShareUrl targets read-only view.html with encoded sheet hash', () => {
